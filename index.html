@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventory & Supply Chain Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#F4F7FB;--surface:#fff;--ink:#1A2438;--muted:#66728A;--line:#E1E7F0;--soft:#EEF2F8;
+  --accent:#3355FF;--accent-soft:#E8EDFF;
+  --red:#D6304A;--red-soft:#FDECEF;--amber:#B86E00;--amber-soft:#FFF3DC;--green:#168A5B;--green-soft:#E3F6EE;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root:not([data-theme="light"]){color-scheme:light}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1624;--surface:#18213A;--ink:#E8EDF8;--muted:#98A4BD;--line:#2A3552;--soft:#1F2945;
+  --accent:#7C93FF;--accent-soft:#222E5C;--red:#FF7A8E;--red-soft:#3A1F2A;--amber:#FFC266;--amber-soft:#3A2E17;--green:#4FD1A0;--green-soft:#17352B}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1624;--surface:#18213A;--ink:#E8EDF8;--muted:#98A4BD;--line:#2A3552;--soft:#1F2945;--accent:#7C93FF;--accent-soft:#222E5C;--red:#FF7A8E;--red-soft:#3A1F2A;--amber:#FFC266;--amber-soft:#3A2E17;--green:#4FD1A0;--green-soft:#17352B}
+html{scroll-padding-top:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:10px}
+.tabs button{border:0;background:transparent;padding:6px 14px;border-radius:7px;font-weight:600;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(30,50,90,.12)}
+nav.jump{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 18px;border-bottom:1px solid var(--line)}
+nav.jump a{color:var(--muted);text-decoration:none;font-weight:600;padding:8px 0;border-bottom:2px solid transparent}
+nav.jump a:hover{color:var(--accent);border-color:var(--accent)}
+/* 30-second strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:26px}
+.strip>div{padding:16px 18px;border-right:1px solid var(--line)}
+.strip>div:last-child{border:0}
+.strip .q{color:var(--muted);font-size:12.5px;font-weight:600}
+.strip .n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:2px 0}
+.strip .d{font-size:12.5px;color:var(--muted)}
+.strip .bad{color:var(--red)}
+.split{display:flex;gap:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.split b{color:var(--ink);font-size:15px}
+section{margin-bottom:34px}
+h2{font-size:16px;font-weight:800;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 14px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-left:4px solid var(--line)}
+.card.oos{border-left-color:var(--red)}.card.low,.card.restock{border-left-color:var(--amber)}.card.new{border-left-color:var(--amber)}.card.risk{border-left-color:var(--accent)}
+.card h3{margin:0;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pill{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.oos{background:var(--red-soft);color:var(--red)}.pill.low,.pill.restock{background:var(--amber-soft);color:var(--amber)}
+.pill.new{background:var(--amber-soft);color:var(--amber)}.pill.risk{background:var(--accent-soft);color:var(--accent)}.pill.ok{background:var(--green-soft);color:var(--green)}
+dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px}
+dt{color:var(--muted);font-size:12.5px}dd{margin:0;font-weight:600}
+dd.blocker{color:var(--red)}dd.next{color:var(--accent)}
+.warn{margin-top:12px;font-size:12.5px;background:var(--amber-soft);color:var(--amber);padding:7px 10px;border-radius:8px;font-weight:600}
+/* tracker */
+.track{display:flex;margin-top:14px;gap:3px}
+.track i{flex:1;height:5px;border-radius:3px;background:var(--soft)}
+.track i.done{background:var(--green)}.track i.wait{background:var(--amber)}
+.tlabel{font-size:12px;color:var(--muted);margin-top:6px}
+.tlabel b{color:var(--ink)}
+/* panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:10px 14px;background:var(--soft)}
+.tbl td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl td.num,.tbl th.num{text-align:right}
+.scroll{overflow-x:auto}
+.due-over{color:var(--red);font-weight:700}
+.chk{width:18px;height:18px;accent-color:var(--accent)}
+tr.done td{opacity:.45;text-decoration:line-through}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+ul.upd{list-style:none;margin:0;padding:0}
+ul.upd li{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px}
+ul.upd li:first-child{border:0}
+ul.upd .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--accent)}
+.check{padding:14px 16px;font-size:13px}
+.check .ok{color:var(--green);font-weight:700}
+.check .bad{color:var(--red);font-weight:700}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.pill.eol{background:var(--accent-soft);color:var(--accent)}.card.eol{border-left-color:var(--accent)}.pill.stop,.pill.slow{background:var(--red-soft);color:var(--red)}.pill.push{background:var(--amber-soft);color:var(--amber)}.pill.nostock{background:var(--soft);color:var(--muted)}.card.stop,.card.slow{border-left-color:var(--red)}.card.push{border-left-color:var(--amber)}#sellCtl{padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 12px;display:none}#sellCtl input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg);color:var(--ink)}.bar{height:6px;border-radius:3px;background:var(--soft);min-width:80px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+@media (max-width:860px){.strip{grid-template-columns:1fr 1fr}.strip>div:nth-child(2){border-right:0}.strip>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
+@media (max-width:480px){.strip{grid-template-columns:1fr}.strip>div{border-right:0;border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Inventory & Supply Chain</h1>
+    <div class="sub" id="meta"></div>
+  </div>
+  <div class="tabs" id="brands" role="group" aria-label="Brand"></div>
+</header>
+
+<section aria-label="30-second summary">
+  <div class="strip" id="strip"></div>
+</section>
+
+<nav class="jump">
+  <a href="#urgent">Urgent issues</a><a href="#pipeline">Production & shipments</a><a href="#actions">Pending actions</a><a href="#updates">Important updates</a><a href="#asins">All ASINs</a>
+</nav>
+
+<section id="urgent"><h2>1. Urgent issues and risks</h2><p class="lede">Only products that need attention. Healthy products are hidden.</p><div class="grid" id="urgentGrid"></div></section>
+
+<section id="pipeline"><h2>2. Production and shipments</h2><p class="lede">Units in production, in transit and pending an order, with expected dates and delays.</p><div id="sellCtl"><b>Target sell-out date</b> <input type="date" id="target" value="2027-01-31"> <span class="sub">Assumption for pace checks. Change it to match your plan.</span></div><div class="panel scroll"><table class="tbl" id="pipeTbl"></table></div></section>
+
+<section id="actions"><h2>3. Pending actions and follow-ups</h2><p class="lede">What needs to happen, who owns it and by when. Each recommendation stays open until the units are received.</p>
+  <div class="two">
+    <div class="panel scroll"><table class="tbl" id="actTbl"></table></div>
+    <div id="trackers" style="display:grid;gap:14px;align-content:start"></div>
+  </div>
+</section>
+
+<section id="updates"><h2>4. Important updates</h2><p class="lede">Only changes in sales, profitability or inventory that affect decisions.</p>
+  <div class="two">
+    <div class="panel"><ul class="upd" id="updList"></ul></div>
+    <div class="panel"><div class="check" id="dataCheck"></div></div>
+  </div>
+</section>
+
+<section id="asins"><h2>All ASINs</h2><p class="lede">Reference view. Detailed numbers live in the spreadsheets.</p>
+  <div class="panel"><div class="toolbar"><div class="sub" id="asinCount"></div><button class="chip" id="toggleOk" aria-pressed="false">Show healthy products</button></div>
+  <div class="scroll"><table class="tbl" id="asinTbl"></table></div></div>
+</section>
+</div>
+
+<script src="data.js"></script>
+<script>
+if(typeof DATA==="undefined"){document.body.innerHTML='<div style="padding:40px;font-family:sans-serif">data.js is missing or failed to load. Upload data.js next to index.html.</div>'}
+
+function TODAY(){return ASOF[state.brand]||REPORT.today}
+
+
+var state = {target:"2027-01-31",brand:"OR KO", showOk:false, done:{}};
+var $ = function(id){return document.getElementById(id)};
+var LABEL = {oos:"OUT OF STOCK",low:"LOW STOCK",restock:"RESTOCK",risk:"RISK",new:"NEW · NOT STOCKED",eol:"PHASING OUT",ok:"HEALTHY",stop:"STOP RESTOCK",slow:"TOO SLOW",push:"NEEDS PUSH",nostock:"NO STOCK"};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function n(x){return (x||0).toLocaleString("en-US")}
+function fmtDate(d){var t=new Date(d+"T00:00:00");return t.toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+function days(d){return Math.round((new Date(d+"T00:00:00")-new Date(TODAY()+"T00:00:00"))/864e5)}
+function items(){return DATA[state.brand]}
+function issues(){return items().filter(function(p){return p.status!=="ok"})}
+function row(k,v,cls){return v===undefined||v===""||v===null?"":"<dt>"+k+"</dt><dd"+(cls?' class="'+cls+'"':"")+">"+esc(v)+"</dd>"}
+
+function render(){
+  var P=items(), bad=issues();
+  $("meta").textContent=(WEEKS[state.brand]||REPORT.week)+" · prepared by "+REPORT.preparedBy+" · Sources: "+(SOURCES[state.brand]||REPORT.source);
+  $("brands").innerHTML=Object.keys(DATA).map(function(b){return '<button aria-pressed="'+(b===state.brand)+'" data-b="'+esc(b)+'">'+esc(b)+'</button>'}).join("");
+
+  var M=MODE[state.brand]||"restock";setTitles(M);if(M==="sell"){renderSell();return}
+  var prod=0,trans=0,pend=0,blockers=[];
+  P.forEach(function(p){prod+=p.inProd||0;trans+=p.inTransit||0;pend+=p.pending||0;if(p.blocker)blockers.push(p)});
+  var acts=P.filter(function(p){return p.next});
+  var overdue=acts.filter(function(p){return days(p.due)<0&&!state.done[p.asin]}).length;
+  var oos=P.filter(function(p){return p.status==="oos"}).length;
+  $("strip").innerHTML=
+   '<div><div class="q">Problems and risks</div><div class="n'+(bad.length?' bad':'')+'">'+bad.length+'</div><div class="d">'+oos+' out of stock · '+(bad.filter(function(p){return p.status==="low"||p.status==="restock"}).length)+' low or restock · '+(bad.filter(function(p){return p.status==="risk"}).length)+' risk</div></div>'+
+   '<div><div class="q">Units in the pipeline</div><div class="n">'+n(prod+trans+pend)+'</div><div class="split"><span><b>'+n(prod)+'</b> in production</span><span><b>'+n(trans)+'</b> in transit</span><span><b>'+n(pend)+'</b> pending order</span></div></div>'+
+   '<div><div class="q">Blocking progress</div><div class="n'+(blockers.length?' bad':'')+'">'+blockers.length+'</div><div class="d">'+(blockers.length?esc(blockers.map(function(p){return p.name+": "+p.blocker}).join("; ")):"Nothing blocked")+'</div></div>'+
+   '<div><div class="q">Actions open</div><div class="n">'+acts.filter(function(p){return !state.done[p.asin]}).length+'</div><div class="d">'+(overdue?'<span class="due-over">'+overdue+' overdue</span>':'None overdue')+'</div></div>';
+
+  /* urgent */
+  $("urgentGrid").innerHTML=bad.length?bad.map(function(p){
+    return '<article class="card '+p.status+'"><h3>'+esc(p.name)+'<span class="pill '+p.status+'">'+LABEL[p.status]+'</span></h3><dl>'+
+     row("Current FBA inventory",n(p.fba)+" units")+row("FBA days of supply",p.dosSum+" days")+row("Calculator days of supply",p.dosCalc+" days (lead time and buffers included)")+
+     (p.inProd?row("In production",n(p.inProd)+" units"+(p.prodNote?" ("+p.prodNote+")":"")):"")+
+     row("Expected completion",p.expected)+row("Estimated OOS",p.estOos)+
+     (p.rec?row("Recommended order",n(p.rec)+" units"):"")+row("Order status",p.orderStatus)+row("Supplier lead time",p.lead)+
+     row("Risk",p.risk)+row("Note",p.note)+row("Blocker",p.blocker,"blocker")+row("Margin per unit (price − COGS − FBA fee)",p.unit)+row("Next step",p.next,"next")+row("Owner",p.owner)+row("Deadline",p.deadline||(p.due?fmtDate(p.due):""))+
+     '</dl>'+'</article>'
+  }).join(""):'<div class="panel empty">No urgent issues this week.</div>';
+
+  /* pipeline */
+  var pr=P.filter(function(p){return p.inProd||p.inTransit||p.pending});
+  $("pipeTbl").innerHTML=pr.length?'<thead><tr><th>Product</th><th class="num">In production</th><th class="num">In transit</th><th class="num">Pending order</th><th>Expected</th><th>Blocker or delay</th></tr></thead><tbody>'+
+   pr.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b></td><td class="num">'+(p.inProd?n(p.inProd):"–")+'</td><td class="num">'+(p.inTransit?n(p.inTransit):"–")+'</td><td class="num">'+(p.pending?n(p.pending):"–")+'</td><td>'+esc(p.expected||"Not confirmed")+'</td><td>'+(p.blocker?'<span class="due-over">'+esc(p.blocker)+'</span>':"–")+'</td></tr>'}).join("")+'</tbody>':'<tbody><tr><td class="empty">Nothing in the pipeline.</td></tr></tbody>';
+
+  /* actions */
+  var A=acts.slice().sort(function(a,b){return a.due<b.due?-1:1});
+  $("actTbl").innerHTML='<thead><tr><th></th><th>Action</th><th>Owner</th><th>Due</th></tr></thead><tbody>'+A.map(function(p){
+    var d=days(p.due),cls=d<0?"due-over":"";
+    return '<tr class="'+(state.done[p.asin]?"done":"")+'"><td><input class="chk" type="checkbox" data-a="'+p.asin+'" aria-label="Mark done"'+(state.done[p.asin]?" checked":"")+'></td><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.next)+'</div></td><td>'+esc(p.owner)+'</td><td class="'+cls+'">'+fmtDate(p.due)+'<div class="sub">'+(d<0?(-d)+"d overdue":d===0?"today":"in "+d+"d")+'</div></td></tr>'}).join("")+'</tbody>';
+
+  var T=P.filter(function(p){return p.stage!==undefined&&p.stage<5});
+  $("trackers").innerHTML=T.map(function(p){
+    var bars=STAGES.map(function(s,i){return '<i class="'+(i<=p.stage?"done":i===p.stage+1?"wait":"")+'" title="'+s+'"></i>'}).join("");
+    return '<div class="card"><h3>'+esc(p.name)+'<span class="sub">'+(p.rec?n(p.rec)+" units":"")+'</span></h3><div class="track">'+bars+'</div><div class="tlabel">Confirmed: <b>'+(p.stage>=0?STAGES[p.stage]:"Nothing yet")+'</b>'+(STAGES[p.stage+1]?' · Waiting for: <b>'+STAGES[p.stage+1]+'</b>':'')+(p.wait?'<br>Pending: '+esc(p.wait)+' · Owner: '+esc(p.owner||"–"):'')+'</div></div>'}).join("");
+
+  /* updates + data check */
+  $("updList").innerHTML=(UPDATES[state.brand]||[]).map(function(u){return '<li><span class="dot"></span><span>'+esc(u)+'</span></li>'}).join("");
+  $("dataCheck").innerHTML='<b>Formula checks</b><p class="sub" style="margin:4px 0 10px">FBA days of supply and Restock Calculator days of supply are different measures, so both are shown. These are other items to fix in the sheets.</p>'+(NOTES[state.brand]||[]).map(function(t){return '<div style="margin-top:8px"><span class="bad">Check</span> · '+esc(t)+'</div>'}).join("");
+
+  /* ASIN table */
+  var L=state.showOk?P:bad;
+  $("asinCount").textContent=L.length+" of "+P.length+" ASINs shown";
+  $("toggleOk").setAttribute("aria-pressed",state.showOk);
+  $("asinTbl").innerHTML='<thead><tr><th>Product</th><th>ASIN</th><th>Status</th><th class="num">FBA units</th><th class="num">FBA days of supply</th><th class="num">Calculator days of supply</th></tr></thead><tbody>'+L.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b></td><td class="sub">'+p.asin+'</td><td><span class="pill '+p.status+'">'+LABEL[p.status]+'</span></td><td class="num">'+n(p.fba)+'</td><td class="num">'+p.dosSum+'</td><td class="num">'+p.dosCalc+'</td></tr>'}).join("")+'</tbody>';
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-b]");if(b){state.brand=b.dataset.b;render();return}
+  if(e.target.id==="toggleOk"){state.showOk=!state.showOk;render()}
+});
+document.addEventListener("change",function(e){if(e.target.id==="target"){state.target=e.target.value||state.target;render();return}var a=e.target.dataset&&e.target.dataset.a;if(a){state.done[a]=e.target.checked;render()}});
+
+function setTitles(m){
+ var T=m==="sell"?[["urgent","1. Urgent issues and risks","Restock orders to stop, and stock that will not clear at the current pace. ASINs on pace are hidden."],["pipeline","2. Stock to sell down","Units on hand in FBA and AWD, current sales pace and time to clear against the target date."],["actions","3. Pending actions and follow-ups","Restock orders to stop and clearance steps, with owner and due date."]]:[["urgent","1. Urgent issues and risks","Only products that need attention. Healthy products are hidden."],["pipeline","2. Production and shipments","Units in production, in transit and pending an order, with expected dates and delays."],["actions","3. Pending actions and follow-ups","What needs to happen, who owns it and by when. Each recommendation stays open until the units are received."]];
+ T.forEach(function(t){var e=$(t[0]);e.querySelector("h2").textContent=t[1];e.querySelector(".lede").textContent=t[2]});
+ $("sellCtl").style.display=m==="sell"?"block":"none";
+ $("toggleOk").textContent=m==="sell"?"Show products with no stock":"Show healthy products";
+}
+function addDays(n){var t=new Date(TODAY()+"T00:00:00");t.setDate(t.getDate()+n);return t.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
+function sc(p){
+ var tot=(p.fba||0)+(p.awd||0)+(p.fbm||0),dtc=p.daily>0&&tot>0?Math.ceil(tot/p.daily):null;
+ var left=Math.max(1,Math.round((new Date(state.target+"T00:00:00")-new Date(TODAY()+"T00:00:00"))/864e5));
+ var req=tot/left,ratio=p.daily>0?req/p.daily:99;
+ var st=tot===0?"nostock":p.restock?"stop":ratio>2?"slow":ratio>1?"push":"ok";
+ return {tot:tot,dtc:dtc,req:req,ratio:ratio,st:st,left:left};
+}
+function pillS(st){return '<span class="pill '+st+'">'+(st==="ok"?"ON PACE":LABEL[st])+'</span>'}
+function renderSell(){
+ var P=items(),C=P.map(sc),tf=0,ta=0,tm=0,td=0,slow=null,stops=[];
+ P.forEach(function(p,i){tf+=p.fba||0;ta+=p.awd||0;tm+=p.fbm||0;if(C[i].tot>0)td+=p.daily||0;if(C[i].dtc&&(!slow||C[i].dtc>slow.d))slow={d:C[i].dtc,n:p.name};if(p.restock)stops.push(p)});
+ var tot=tf+ta+tm,all=td>0?Math.ceil(tot/td):null;
+ var acts=P.filter(function(p){return p.next});
+ var open=acts.filter(function(p){return !state.done[p.asin]});
+ var over=open.filter(function(p){return days(p.due)<0}).length;
+ var stopU=stops.reduce(function(a,p){return a+(parseInt(p.restock,10)||0)},0);
+ $("strip").innerHTML=
+  '<div><div class="q">Units left to sell</div><div class="n">'+n(tot)+'</div><div class="split"><span><b>'+n(tf)+'</b> in FBA</span><span><b>'+n(ta)+'</b> in AWD</span>'+(tm?'<span><b>'+n(tm)+'</b> FBM</span>':'')+'</div></div>'+
+  '<div><div class="q">Time to clear at current pace</div><div class="n">'+(all?all+" days":"–")+'</div><div class="d">'+(all?"Clear by about "+addDays(all)+". Slowest: "+esc(slow.n)+", "+slow.d+" days.":"")+'</div></div>'+
+  '<div><div class="q">Restock to stop</div><div class="n'+(stops.length?' bad':'')+'">'+stops.length+'</div><div class="d">'+(stops.length?n(stopU)+' units proposed or ordered. Confirm cancelled.':'No open restocks')+'</div></div>'+
+  '<div><div class="q">Actions open</div><div class="n">'+open.length+'</div><div class="d">'+(over?'<span class="due-over">'+over+' overdue</span>':'None overdue')+'</div></div>';
+
+ $("urgentGrid").innerHTML=P.map(function(p,i){var c=C[i];if(c.st==="ok"||c.st==="nostock")return "";
+  return '<article class="card '+c.st+'"><h3>'+esc(p.name)+pillS(c.st)+'</h3><dl>'+
+   row("On hand",n(c.tot)+" units ("+n(p.fba)+" FBA, "+n(p.awd)+" AWD"+(p.fbm?", "+n(p.fbm)+" FBM":"")+")")+(p.t30===undefined?"":row("Sales (7 / 30 / 90 days)",p.t7+" / "+p.t30+" / "+p.t90+" units"))+row("Pace used",p.daily+" a day "+(p.paceNote||"(last 30 days)"))+row("Days to clear",c.dtc+" days (about "+addDays(c.dtc)+")")+
+   row("Needed for target",c.req.toFixed(1)+" a day, "+c.ratio.toFixed(1)+"x current pace")+(p.dosSum===undefined?"":row("Amazon days of supply (FBA)",p.dosSum+" days"))+(p.stor===undefined?"":row("Over 90 days old in FBA",(p.age91||0)+" units")+row("Est. FBA storage next month","$"+p.stor.toFixed(2)))+row("Amazon note",p.amz)+
+   row("Open restock",p.restock,"blocker")+row("Restock history",p.restockNote)+row("Next step",p.next,"next")+row("Owner",p.owner)+row("Due",p.due?fmtDate(p.due):"")+'</dl></article>'}).join("")||'<div class="panel empty">Nothing urgent.</div>';
+
+ var S=P.map(function(p,i){return {p:p,c:C[i]}}).filter(function(x){return x.c.tot>0}).sort(function(a,b){return b.c.dtc-a.c.dtc});
+ $("pipeTbl").innerHTML='<thead><tr><th>Product</th><th class="num">FBA</th><th class="num">AWD</th><th class="num">Total</th><th class="num">Daily (30d)</th><th class="num">Days to clear</th><th>Clear by</th><th class="num">Needed a day</th><th>Pace</th></tr></thead><tbody>'+S.map(function(x){var p=x.p,c=x.c;
+  return '<tr><td><b>'+esc(p.name)+'</b></td><td class="num">'+n(p.fba)+'</td><td class="num">'+n(p.awd)+'</td><td class="num"><b>'+n(c.tot)+'</b></td><td class="num">'+p.daily+'</td><td class="num">'+c.dtc+'</td><td>'+addDays(c.dtc)+'</td><td class="num">'+c.req.toFixed(1)+'</td><td>'+pillS(c.st==="stop"?(c.ratio>2?"slow":c.ratio>1?"push":"ok"):c.st)+'</td></tr>'}).join("")+'</tbody>';
+
+ var A=acts.slice().sort(function(a,b){return a.due<b.due?-1:1});
+ $("actTbl").innerHTML='<thead><tr><th></th><th>Action</th><th>Owner</th><th>Due</th></tr></thead><tbody>'+A.map(function(p){var d=days(p.due);
+  return '<tr class="'+(state.done[p.asin]?"done":"")+'"><td><input class="chk" type="checkbox" data-a="'+p.asin+'" aria-label="Mark done"'+(state.done[p.asin]?" checked":"")+'></td><td><b>'+esc(p.name)+'</b><div class="sub">'+esc(p.next)+'</div></td><td>'+esc(p.owner)+'</td><td class="'+(d<0?"due-over":"")+'">'+fmtDate(p.due)+'<div class="sub">'+(d<0?(-d)+"d overdue":d===0?"today":"in "+d+"d")+'</div></td></tr>'}).join("")+'</tbody>';
+ $("trackers").innerHTML=stops.map(function(p){return '<div class="card stop"><h3>'+esc(p.name)+'<span class="sub">'+esc(p.restock)+'</span></h3><div class="tlabel"><b>Status unknown.</b> '+esc(p.restockNote)+'<br>Needed: confirm whether units shipped, and cancel what has not.</div></div>'}).join("");
+
+ $("updList").innerHTML=(UPDATES[state.brand]||[]).map(function(u){return '<li><span class="dot"></span><span>'+esc(u)+'</span></li>'}).join("");
+ $("dataCheck").innerHTML='<b>Data notes</b><p class="sub" style="margin:4px 0 10px">Things to verify before relying on these numbers.</p>'+(NOTES[state.brand]||[]).map(function(t){return '<div style="margin-top:8px"><span class="bad">Check</span> · '+esc(t)+'</div>'}).join("");
+
+ var L=state.showOk?P:P.filter(function(p,i){return C[i].tot>0});
+ $("asinCount").textContent=L.length+" of "+P.length+" ASINs shown";
+ $("toggleOk").setAttribute("aria-pressed",state.showOk);
+ $("asinTbl").innerHTML='<thead><tr><th>Product</th><th>ASIN</th><th>Status</th><th class="num">FBA</th><th class="num">AWD</th><th class="num">Daily (30d)</th><th>Note</th></tr></thead><tbody>'+L.map(function(p){var c=sc(p);return '<tr><td><b>'+esc(p.name)+'</b></td><td class="sub">'+p.asin+'</td><td>'+pillS(c.st)+'</td><td class="num">'+n(p.fba)+'</td><td class="num">'+n(p.awd)+'</td><td class="num">'+p.daily+'</td><td class="sub">'+esc(p.issue||(p.restock?"Restock "+p.restock+" to stop":""))+'</td></tr>'}).join("")+'</tbody>';
+}
+render();
+</script>
+</body>
+</html>
