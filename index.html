@@ -85,7 +85,13 @@ ul.upd .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;back
 .check .ok{color:var(--green);font-weight:700}
 .check .bad{color:var(--red);font-weight:700}
 .empty{padding:24px;text-align:center;color:var(--muted)}
-.pill.eol{background:var(--accent-soft);color:var(--accent)}.card.eol{border-left-color:var(--accent)}.pill.stop,.pill.slow{background:var(--red-soft);color:var(--red)}.pill.push{background:var(--amber-soft);color:var(--amber)}.pill.nostock{background:var(--soft);color:var(--muted)}.card.stop,.card.slow{border-left-color:var(--red)}.card.push{border-left-color:var(--amber)}#sellCtl{padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 12px;display:none}#sellCtl input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg);color:var(--ink)}.bar{height:6px;border-radius:3px;background:var(--soft);min-width:80px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.pill.repl{background:var(--amber-soft);color:var(--amber)}.card.repl{border-left-color:var(--amber)}.pill.eol{background:var(--accent-soft);color:var(--accent)}.card.eol{border-left-color:var(--accent)}.pill.stop,.pill.slow{background:var(--red-soft);color:var(--red)}.pill.push{background:var(--amber-soft);color:var(--amber)}.pill.nostock{background:var(--soft);color:var(--muted)}.card.stop,.card.slow{border-left-color:var(--red)}.card.push{border-left-color:var(--amber)}#sellCtl{padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 12px;display:none}#sellCtl input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg);color:var(--ink)}.bar{height:6px;border-radius:3px;background:var(--soft);min-width:80px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.chart svg{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+.pl th:first-child,.pl td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;white-space:nowrap}.pl th:first-child{background:var(--soft)}
+.pl td,.pl th{white-space:nowrap}.pl td.neg{color:var(--red)}.pl tr.key td{font-weight:800;background:var(--soft)}.pl tr.key td:first-child{background:var(--soft)}.pl td.part,.pl th.part{opacity:.65}
+.hrow{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:7px 16px;border-top:1px solid var(--line)}.hrow:first-child{border:0}
+.hbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.hbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}.hbar i.neg{background:var(--red)}.hbar i.pos{background:var(--green)}
+.hrow .v{text-align:right;font-weight:700}.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);padding:0 16px 12px}.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 @media (max-width:860px){.strip{grid-template-columns:1fr 1fr}.strip>div:nth-child(2){border-right:0}.strip>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
 @media (max-width:480px){.strip{grid-template-columns:1fr}.strip>div{border-right:0;border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr}}
 </style>
@@ -97,8 +103,9 @@ ul.upd .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;back
     <h1>Inventory & Supply Chain</h1>
     <div class="sub" id="meta"></div>
   </div>
-  <div class="tabs" id="brands" role="group" aria-label="Brand"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><div class="tabs" id="views" role="group" aria-label="View"></div><div class="tabs" id="brands" role="group" aria-label="Brand"></div></div>
 </header>
+<div id="invView">
 
 <section aria-label="30-second summary">
   <div class="strip" id="strip"></div>
@@ -131,6 +138,8 @@ ul.upd .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;back
   <div class="scroll"><table class="tbl" id="asinTbl"></table></div></div>
 </section>
 </div>
+<div id="pnlView" style="display:none"></div>
+</div>
 
 <script src="data.js"></script>
 <script>
@@ -139,9 +148,9 @@ if(typeof DATA==="undefined"){document.body.innerHTML='<div style="padding:40px;
 function TODAY(){return ASOF[state.brand]||REPORT.today}
 
 
-var state = {target:"2027-01-31",brand:"OR KO", showOk:false, done:{}};
+var state = {view:"inv",target:"2027-01-31",brand:"OR KO", showOk:false, done:{}};
 var $ = function(id){return document.getElementById(id)};
-var LABEL = {oos:"OUT OF STOCK",low:"LOW STOCK",restock:"RESTOCK",risk:"RISK",new:"NEW · NOT STOCKED",eol:"PHASING OUT",ok:"HEALTHY",stop:"STOP RESTOCK",slow:"TOO SLOW",push:"NEEDS PUSH",nostock:"NO STOCK"};
+var LABEL = {oos:"OUT OF STOCK",low:"LOW STOCK",restock:"RESTOCK",risk:"RISK",new:"NEW · NOT STOCKED",eol:"PHASING OUT",repl:"REPLENISH FBA",ok:"HEALTHY",stop:"STOP RESTOCK",slow:"TOO SLOW",push:"NEEDS PUSH",nostock:"NO STOCK"};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function n(x){return (x||0).toLocaleString("en-US")}
 function fmtDate(d){var t=new Date(d+"T00:00:00");return t.toLocaleDateString("en-US",{month:"short",day:"numeric"})}
@@ -155,6 +164,8 @@ function render(){
   $("meta").textContent=(WEEKS[state.brand]||REPORT.week)+" · prepared by "+REPORT.preparedBy+" · Sources: "+(SOURCES[state.brand]||REPORT.source);
   $("brands").innerHTML=Object.keys(DATA).map(function(b){return '<button aria-pressed="'+(b===state.brand)+'" data-b="'+esc(b)+'">'+esc(b)+'</button>'}).join("");
 
+  $("views").innerHTML=[["inv","Inventory"],["pnl","Profit & Loss"]].map(function(x){return '<button aria-pressed="'+(x[0]===state.view)+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("");
+  var isP=state.view==="pnl";$("invView").style.display=isP?"none":"block";$("pnlView").style.display=isP?"block":"none";if(isP){renderPnl();return}
   var M=MODE[state.brand]||"restock";setTitles(M);if(M==="sell"){renderSell();return}
   var prod=0,trans=0,pend=0,blockers=[];
   P.forEach(function(p){prod+=p.inProd||0;trans+=p.inTransit||0;pend+=p.pending||0;if(p.blocker)blockers.push(p)});
@@ -205,7 +216,7 @@ function render(){
   $("asinTbl").innerHTML='<thead><tr><th>Product</th><th>ASIN</th><th>Status</th><th class="num">FBA units</th><th class="num">FBA days of supply</th><th class="num">Calculator days of supply</th></tr></thead><tbody>'+L.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b></td><td class="sub">'+p.asin+'</td><td><span class="pill '+p.status+'">'+LABEL[p.status]+'</span></td><td class="num">'+n(p.fba)+'</td><td class="num">'+p.dosSum+'</td><td class="num">'+p.dosCalc+'</td></tr>'}).join("")+'</tbody>';
 }
 document.addEventListener("click",function(e){
-  var b=e.target.closest("[data-b]");if(b){state.brand=b.dataset.b;render();return}
+  var v=e.target.closest("[data-v]");if(v){state.view=v.dataset.v;render();return}var b=e.target.closest("[data-b]");if(b){state.brand=b.dataset.b;render();return}
   if(e.target.id==="toggleOk"){state.showOk=!state.showOk;render()}
 });
 document.addEventListener("change",function(e){if(e.target.id==="target"){state.target=e.target.value||state.target;render();return}var a=e.target.dataset&&e.target.dataset.a;if(a){state.done[a]=e.target.checked;render()}});
@@ -222,6 +233,7 @@ function sc(p){
  var left=Math.max(1,Math.round((new Date(state.target+"T00:00:00")-new Date(TODAY()+"T00:00:00"))/864e5));
  var req=tot/left,ratio=p.daily>0?req/p.daily:99;
  var st=tot===0?"nostock":p.restock?"stop":ratio>2?"slow":ratio>1?"push":"ok";
+ if(st!=="stop"&&st!=="nostock"&&(p.awd||0)>0&&p.daily>0&&(p.fba||0)/p.daily<21)st="repl";
  return {tot:tot,dtc:dtc,req:req,ratio:ratio,st:st,left:left};
 }
 function pillS(st){return '<span class="pill '+st+'">'+(st==="ok"?"ON PACE":LABEL[st])+'</span>'}
@@ -243,7 +255,7 @@ function renderSell(){
   return '<article class="card '+c.st+'"><h3>'+esc(p.name)+pillS(c.st)+'</h3><dl>'+
    row("On hand",n(c.tot)+" units ("+n(p.fba)+" FBA, "+n(p.awd)+" AWD"+(p.fbm?", "+n(p.fbm)+" FBM":"")+")")+(p.t30===undefined?"":row("Sales (7 / 30 / 90 days)",p.t7+" / "+p.t30+" / "+p.t90+" units"))+row("Pace used",p.daily+" a day "+(p.paceNote||"(last 30 days)"))+row("Days to clear",c.dtc+" days (about "+addDays(c.dtc)+")")+
    row("Needed for target",c.req.toFixed(1)+" a day, "+c.ratio.toFixed(1)+"x current pace")+(p.dosSum===undefined?"":row("Amazon days of supply (FBA)",p.dosSum+" days"))+(p.stor===undefined?"":row("Over 90 days old in FBA",(p.age91||0)+" units")+row("Est. FBA storage next month","$"+p.stor.toFixed(2)))+row("Amazon note",p.amz)+
-   row("Open restock",p.restock,"blocker")+row("Restock history",p.restockNote)+row("Next step",p.next,"next")+row("Owner",p.owner)+row("Due",p.due?fmtDate(p.due):"")+'</dl></article>'}).join("")||'<div class="panel empty">Nothing urgent.</div>';
+   row("In transfer or inbound",p.moving)+row("Profit per unit (price − COGS − fees)",p.unit)+row("Open restock",p.restock,"blocker")+row("Restock history",p.restockNote)+row("Next step",p.next,"next")+row("Owner",p.owner)+row("Due",p.due?fmtDate(p.due):"")+'</dl></article>'}).join("")||'<div class="panel empty">Nothing urgent.</div>';
 
  var S=P.map(function(p,i){return {p:p,c:C[i]}}).filter(function(x){return x.c.tot>0}).sort(function(a,b){return b.c.dtc-a.c.dtc});
  $("pipeTbl").innerHTML='<thead><tr><th>Product</th><th class="num">FBA</th><th class="num">AWD</th><th class="num">Total</th><th class="num">Daily (30d)</th><th class="num">Days to clear</th><th>Clear by</th><th class="num">Needed a day</th><th>Pace</th></tr></thead><tbody>'+S.map(function(x){var p=x.p,c=x.c;
@@ -262,6 +274,60 @@ function renderSell(){
  $("toggleOk").setAttribute("aria-pressed",state.showOk);
  $("asinTbl").innerHTML='<thead><tr><th>Product</th><th>ASIN</th><th>Status</th><th class="num">FBA</th><th class="num">AWD</th><th class="num">Daily (30d)</th><th>Note</th></tr></thead><tbody>'+L.map(function(p){var c=sc(p);return '<tr><td><b>'+esc(p.name)+'</b></td><td class="sub">'+p.asin+'</td><td>'+pillS(c.st)+'</td><td class="num">'+n(p.fba)+'</td><td class="num">'+n(p.awd)+'</td><td class="num">'+p.daily+'</td><td class="sub">'+esc(p.issue||(p.restock?"Restock "+p.restock+" to stop":""))+'</td></tr>'}).join("")+'</tbody>';
 }
+
+function money(x,dec){var a=Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0});return (x<0?"−":"")+"$"+a}
+function pct(x){return isFinite(x)?(x*100).toFixed(1)+"%":"–"}
+function sumA(a){return a.reduce(function(x,y){return x+y},0)}
+function renderPnl(){
+ var P=(typeof PNL!=="undefined")&&PNL[state.brand];
+ if(!P){$("pnlView").innerHTML='<section><div class="panel empty">No P&amp;L data for this brand yet.</div></section>';return}
+ var n=P.months.length,L=n-(P.partial?2:1),V=L-1,i,oth=[];
+ for(i=0;i<n;i++)oth.push(P.net[i]-(P.sales[i]+P.promo[i]+P.ads[i]+P.refund[i]+P.fees[i]+P.cogs[i]));
+ var tS=sumA(P.sales),tN=sumA(P.net),dS=P.sales[V]?P.sales[L]/P.sales[V]-1:0;
+ var strip='<div class="strip">'+
+  '<div><div class="q">Sales, '+esc(P.months[L])+'</div><div class="n">'+money(P.sales[L])+'</div><div class="d">'+(dS>=0?"+":"−")+Math.abs(dS*100).toFixed(0)+'% vs '+esc(P.months[V])+' ('+money(P.sales[V])+')</div></div>'+
+  '<div><div class="q">Net profit, '+esc(P.months[L])+'</div><div class="n'+(P.net[L]<0?' bad':'')+'">'+money(P.net[L])+'</div><div class="d">'+pct(P.net[L]/P.sales[L])+' margin. '+esc(P.months[V])+': '+money(P.net[V])+' ('+pct(P.net[V]/P.sales[V])+')</div></div>'+
+  '<div><div class="q">Advertising share of sales (TACOS)</div><div class="n">'+pct(-P.ads[L]/P.sales[L])+'</div><div class="d">'+money(-P.ads[L])+' of ads in '+esc(P.months[L])+'. '+esc(P.months[V])+': '+pct(-P.ads[V]/P.sales[V])+'</div></div>'+
+  '<div><div class="q">Net profit since '+esc(P.months[0])+'</div><div class="n'+(tN<0?' bad':'')+'">'+money(tN)+'</div><div class="d">On '+money(tS)+' of sales ('+pct(tN/tS)+' margin)'+(P.partial?', incl. '+esc(P.months[n-1])+'':'')+'</div></div></div>';
+
+ // chart
+ var W=720,H=250,l=52,t=14,b=28,gw=(W-l-8)/n,bw=gw*0.36,yMax=Math.max.apply(null,P.sales),yMin=Math.min(0,Math.min.apply(null,P.net));
+ function Y(v){return t+(yMax-v)/(yMax-yMin)*(H-t-b)}
+ var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly sales and net profit">';
+ var step=Math.pow(10,Math.floor(Math.log10(yMax)))/(yMax/Math.pow(10,Math.floor(Math.log10(yMax)))>5?1:2);
+ for(var g=Math.ceil(yMin/step)*step;g<=yMax;g+=step){svg+='<line x1="'+l+'" x2="'+W+'" y1="'+Y(g)+'" y2="'+Y(g)+'" style="stroke:var(--line)"/><text x="'+(l-6)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+money(g)+'</text>'}
+ svg+='<line x1="'+l+'" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--muted)"/>';
+ for(i=0;i<n;i++){var x0=l+i*gw+gw*0.12,op=(P.partial&&i===n-1)?.5:1,nv=P.net[i];
+  svg+='<rect x="'+x0+'" y="'+Y(P.sales[i])+'" width="'+bw+'" height="'+Math.max(1,Y(0)-Y(P.sales[i]))+'" rx="2" style="fill:var(--accent);opacity:'+(.35*op/1)+'"/>';
+  svg+='<rect x="'+(x0+bw+2)+'" y="'+Math.min(Y(0),Y(nv))+'" width="'+bw+'" height="'+Math.max(1,Math.abs(Y(nv)-Y(0)))+'" rx="2" style="fill:'+(nv<0?'var(--red)':'var(--green)')+';opacity:'+op+'"/>';
+  svg+='<text x="'+(x0+bw)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(P.months[i].slice(0,3))+'</text>'}
+ svg+='</svg>';
+ var chart='<section><h2>Monthly sales and net profit</h2><p class="lede">Sales (light blue) against net profit (green when positive, red when a loss). '+(P.partial?esc(P.months[n-1])+' is a partial month, shown faded.':'')+'</p><div class="panel chart" style="padding:14px 16px">'+svg+'<div class="legend" style="padding:8px 0 0"><span><b style="background:var(--accent);opacity:.35"></b>Sales</span><span><b style="background:var(--green)"></b>Net profit</span><span><b style="background:var(--red)"></b>Net loss</span></div></div></section>';
+
+ // table
+ var rows=[["Sales",P.sales,0],["Promo",P.promo,0],["Advertising",P.ads,0],["Refund cost",P.refund,0],["Amazon fees",P.fees,0],["Cost of goods",P.cogs,0],["Other adjustments",oth,0],["Net profit",P.net,1]];
+ function cell(v,c,part){return '<td class="num'+(v<0?' neg':'')+(part?' part':'')+'">'+c+'</td>'}
+ var th='<tr><th>Month</th>'+P.months.map(function(m,j){return '<th class="num'+((P.partial&&j===n-1)?' part':'')+'">'+esc(m)+'</th>'}).join('')+'<th class="num">Total</th></tr>';
+ var body=rows.map(function(r){return '<tr'+(r[2]?' class="key"':'')+'><td>'+r[0]+'</td>'+r[1].map(function(v,j){return cell(v,money(v),P.partial&&j===n-1)}).join('')+cell(sumA(r[1]),money(sumA(r[1])))+'</tr>'}).join('');
+ var ratio=function(label,fn,tot){return '<tr><td>'+label+'</td>'+P.months.map(function(m,j){var v=fn(j);return cell(v,pct(v),P.partial&&j===n-1)}).join('')+cell(tot,pct(tot))+'</tr>'};
+ body+=ratio('Margin',function(j){return P.net[j]/P.sales[j]},tN/tS);
+ body+=ratio('TACOS (ads ÷ sales)',function(j){return -P.ads[j]/P.sales[j]},-sumA(P.ads)/tS);
+ body+=ratio('ROI (profit ÷ COGS)',function(j){return P.net[j]/-P.cogs[j]},tN/-sumA(P.cogs));
+ body+='<tr><td>Units</td>'+P.units.map(function(v,j){return cell(0,n_(v),P.partial&&j===n-1)}).join('')+cell(0,n_(sumA(P.units)))+'</tr>';
+ body+='<tr><td>Sessions</td>'+P.sessions.map(function(v,j){return cell(0,v?n_(v):'–',P.partial&&j===n-1)}).join('')+cell(0,n_(sumA(P.sessions)))+'</tr>';
+ var table='<section><h2>Profit and loss by month</h2><p class="lede">All figures in US dollars from the P&amp;L tab. Other adjustments reconcile shipping, reimbursements and small items to the reported net profit.</p><div class="panel scroll"><table class="tbl pl"><thead>'+th+'</thead><tbody>'+body+'</tbody></table></div></section>';
+
+ // where each $100 went
+ var s=P.sales[L],lines=[["Cost of goods",-P.cogs[L]],["Amazon fees",-P.fees[L]],["Advertising",-P.ads[L]],["Promo",-P.promo[L]],["Refund cost",-P.refund[L]],["Other adjustments",-oth[L]]];
+ var hr=lines.map(function(x){var p=x[1]/s;return '<div class="hrow"><span>'+x[0]+'</span><div class="hbar"><i style="width:'+Math.max(0,Math.min(100,p*100))+'%"></i></div><span class="v">'+money(p*100,0).replace('$','$')+' per $100</span></div>'}).join('');
+ var np=P.net[L]/s;hr+='<div class="hrow"><span><b>Net profit</b></span><div class="hbar"><i class="'+(np<0?'neg':'pos')+'" style="width:'+Math.min(100,Math.abs(np)*100)+'%"></i></div><span class="v'+(np<0?' bad':'')+'" style="'+(np<0?'color:var(--red)':'')+'">'+money(np*100,0)+' per $100</span></div>';
+ var fees=(P.fees_detail||[]).map(function(f){return '<div class="hrow" style="grid-template-columns:1fr 90px"><span>'+esc(f[0])+'</span><span class="v">'+money(f[1],2)+'</span></div>'}).join('');
+ var spend='<section><h2>Where each $100 of sales went, '+esc(P.months[L])+'</h2><p class="lede">A negative net profit means costs were more than $100 for every $100 of sales.</p><div class="two"><div class="panel">'+hr+'</div><div class="panel"><div class="check"><b>Amazon fees, '+esc(P.months[L])+'</b></div>'+fees+'</div></div></section>';
+
+ var ins='<section><h2>What stands out</h2><div class="panel"><ul class="upd">'+(P.notes||[]).map(function(t){return '<li><span class="dot"></span><span>'+esc(t)+'</span></li>'}).join('')+'</ul></div></section>';
+ $("pnlView").innerHTML='<section aria-label="P&L summary">'+strip+'</section>'+chart+table+spend+ins;
+}
+function n_(v){return Number(v).toLocaleString("en-US")}
 render();
 </script>
 </body>
